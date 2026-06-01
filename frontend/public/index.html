@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KisanMitra – Weather Farming Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Mono:wght@400;500&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g50:#f0faf0;--g100:#d4f1d4;--g300:#7dcc7d;--g500:#3a9a3a;--g700:#1e5c1e;--g900:#0d2e0d;
+  --a50:#fffbf0;--a100:#fdedc8;--a300:#f5c842;--a500:#d4960e;--a700:#8a5e06;
+  --s50:#f0f8ff;--s100:#d0eaff;--s300:#7ac0f5;--s500:#2d8fd4;--s700:#154d80;
+  --r50:#fff5f5;--r300:#f08080;--r500:#d63031;--r700:#8b0000;
+  --cream:#fdf8f0;--cream-d:#f5eddc;--border:#e2ddd4;--card:#ffffff;
+  --tx:#1a1a1a;--txm:#5a5a5a;--txl:#888;
+  --rad:12px;--rads:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Source Sans 3',sans-serif;background:var(--cream);color:var(--tx);min-height:100vh;overflow-x:hidden}
+.hdr{background:var(--g700);padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-ic{width:32px;height:32px;background:var(--a300);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-tx{font-family:'Playfair Display',serif;font-size:20px;color:#fff}
+.logo-sub{font-size:10px;color:var(--g100);margin-top:-2px}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.status-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;cursor:default}
+.badge-on{background:#d4f1d4;color:var(--g700)}
+.badge-off{background:#ffe0e0;color:var(--r700)}
+.badge-load{background:#fdedc8;color:var(--a700)}
+#clockEl{font-size:12px;color:var(--g100)}
+.usr-av{width:32px;height:32px;background:var(--g500);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600;cursor:pointer;border:2px solid var(--g300)}
+.layout{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 56px)}
+.sidebar{background:var(--g900);padding:16px 0;display:flex;flex-direction:column;gap:1px}
+.nav-sl{font-size:10px;font-weight:600;color:var(--g300);letter-spacing:1.4px;text-transform:uppercase;padding:10px 18px 3px}
+.nav-it{display:flex;align-items:center;gap:9px;padding:9px 18px;cursor:pointer;color:#c8dfc8;font-size:13px;transition:all .18s;border-left:3px solid transparent}
+.nav-it:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-it.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--a300)}
+.nav-ic{font-size:15px;width:20px;text-align:center}
+.nav-div{height:1px;background:rgba(255,255,255,.07);margin:8px 0}
+.sb-farmer{padding:14px 18px;border-top:1px solid rgba(255,255,255,.1);margin-top:auto}
+.sb-fn{font-size:13px;font-weight:600;color:#fff}
+.sb-fl{font-size:11px;color:var(--g300);margin-top:2px}
+.main{padding:20px;overflow-y:auto;background:var(--cream)}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:18px}
+.ct{font-family:'Playfair Display',serif;font-size:16px;font-weight:600;color:var(--g700);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:var(--rad);padding:14px;text-align:center}
+.mi{font-size:26px;margin-bottom:6px}
+.mv{font-size:26px;font-weight:700;font-family:'DM Mono',monospace;color:var(--tx);line-height:1}
+.mu{font-size:12px;color:var(--txm);margin-left:1px}
+.ml{font-size:11px;color:var(--txm);margin-top:3px;text-transform:uppercase;letter-spacing:.7px}
+.mtr{font-size:10px;margin-top:3px}
+.tr-up{color:var(--r500)}.tr-dn{color:var(--s500)}.tr-ok{color:var(--g500)}
+.wb{background:linear-gradient(135deg,var(--s500),var(--g700));border-radius:var(--rad);padding:22px 26px;color:#fff;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden}
+.wb::before{content:'';position:absolute;top:-20px;right:-20px;width:140px;height:140px;background:rgba(255,255,255,.07);border-radius:50%}
+.wb-l h2{font-family:'Playfair Display',serif;font-size:22px;margin-bottom:3px}
+.wb-l p{opacity:.85;font-size:13px}
+.wb-meta{display:flex;gap:16px;margin-top:14px}
+.wb-mi{font-size:12px;opacity:.9}
+.wb-mi strong{display:block;font-size:14px}
+.wb-temp{font-size:52px;font-family:'DM Mono',monospace;font-weight:500;line-height:1}
+.wb-desc{font-size:13px;opacity:.85;margin-top:3px;text-align:right}
+.alert-bar{border-radius:var(--rads);padding:10px 14px;display:flex;align-items:flex-start;gap:9px;font-size:13px;margin-bottom:8px;line-height:1.5}
+.al-danger{background:#fff5f5;border:1px solid #ffbbbb;color:var(--r700)}
+.al-warning{background:var(--a50);border:1px solid #f5d08a;color:var(--a700)}
+.al-info{background:var(--s50);border:1px solid #a8d5f5;color:var(--s700)}
+.al-success{background:var(--g50);border:1px solid #a8dca8;color:var(--g700)}
+.aldot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.dot-d{background:var(--r500)}.dot-w{background:var(--a500)}.dot-i{background:var(--s500)}.dot-s{background:var(--g500)}
+.btn{padding:8px 16px;border-radius:var(--rads);border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:'Source Sans 3',sans-serif;transition:all .16s}
+.btn-g{background:var(--g500);color:#fff}.btn-g:hover{background:var(--g700)}
+.btn-a{background:var(--a300);color:var(--a700)}.btn-a:hover{background:var(--a500);color:#fff}
+.btn-o{background:transparent;border:1.5px solid var(--border);color:var(--txm)}.btn-o:hover{background:var(--cream-d)}
+.btn-r{background:var(--r500);color:#fff}.btn-r:hover{background:var(--r700)}
+.btn-sm{padding:5px 11px;font-size:12px}
+.btn-full{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.fg{margin-bottom:14px}
+.fl{display:block;font-size:12px;font-weight:600;color:var(--txm);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.fi,.fs,.fta{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--rads);font-size:13px;font-family:'Source Sans 3',sans-serif;background:#fff;color:var(--tx);outline:none;transition:border .18s}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--g500)}
+.fta{resize:vertical;min-height:72px}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.sec-t{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--g900);margin-bottom:5px}
+.sec-s{font-size:13px;color:var(--txm);margin-bottom:18px}
+.tabs{display:flex;border-bottom:2px solid var(--border);margin-bottom:18px}
+.tab{padding:9px 18px;font-size:13px;font-weight:600;color:var(--txm);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .18s}
+.tab.active{color:var(--g700);border-bottom-color:var(--g500)}
+.rain-chart{display:flex;align-items:flex-end;gap:4px;height:110px;padding:0 2px}
+.rw{display:flex;flex-direction:column;align-items:center;flex:1}
+.rb{border-radius:3px 3px 0 0;transition:height .5s;min-height:3px;width:100%;cursor:pointer}
+.rb:hover{filter:brightness(1.12)}
+.rb.high{background:#f08080}.rb.med{background:var(--s300)}.rb.low{background:#b8ddf8}
+.rl{font-size:9px;color:var(--txl);margin-top:3px;text-align:center}
+.rv{font-size:9px;font-family:'DM Mono',monospace;color:var(--s700);margin-bottom:2px}
+.dt{width:100%;border-collapse:collapse}
+.dt th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--txm);padding:9px 11px;text-align:left;border-bottom:2px solid var(--border)}
+.dt td{padding:9px 11px;font-size:12px;border-bottom:1px solid var(--cream-d)}
+.dt tr:hover td{background:var(--cream)}
+.dt tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+.p-g{background:var(--g100);color:var(--g700)}
+.p-r{background:#ffe0e0;color:var(--r700)}
+.p-a{background:var(--a100);color:var(--a700)}
+.p-b{background:var(--s100);color:var(--s700)}
+.sms-log{font-size:11px;font-family:'DM Mono',monospace;background:var(--g900);color:#7dcc7d;padding:10px;border-radius:var(--rads);max-height:140px;overflow-y:auto;line-height:1.7}
+.crop-card{border:1px solid var(--border);border-radius:var(--rad);padding:14px;background:#fff;cursor:pointer;transition:all .18s;position:relative}
+.crop-card:hover{border-color:var(--g300);box-shadow:0 3px 12px rgba(0,100,0,.08);transform:translateY(-1px)}
+.crop-card.rec{border-color:var(--g500);background:var(--g50)}
+.cbadge{position:absolute;top:10px;right:10px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase}
+.cb-best{background:var(--g100);color:var(--g700)}
+.cb-good{background:var(--s100);color:var(--s700)}
+.cb-ok{background:var(--a100);color:var(--a700)}
+.cicon{font-size:28px;margin-bottom:7px}
+.cname{font-size:14px;font-weight:700;color:var(--g700);margin-bottom:3px}
+.cseas{font-size:11px;color:var(--txm);margin-bottom:7px}
+.csbar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:5px}
+.csfill{height:100%;border-radius:2px;background:var(--g500)}
+.cmeta{font-size:10px;color:var(--txm);display:flex;justify-content:space-between}
+.otp-boxes{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.otpb{width:46px;height:52px;text-align:center;font-size:20px;font-family:'DM Mono',monospace;border:2px solid var(--border);border-radius:var(--rads);outline:none;font-weight:500}
+.otpb:focus{border-color:var(--g500)}
+.rpt-pre{background:var(--cream-d);border:1px solid var(--border);border-radius:var(--rads);padding:14px;font-family:'DM Mono',monospace;font-size:11px;line-height:1.8;color:#5c3d1e;max-height:260px;overflow-y:auto;white-space:pre-wrap}
+.admin-area{background:#fff5f5;border:1.5px dashed var(--r300);border-radius:var(--rad);padding:18px;margin-bottom:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.live-dot{width:7px;height:7px;background:var(--g500);border-radius:50%;display:inline-block;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.skeleton{background:linear-gradient(90deg,#eee 25%,#f5f5f5 50%,#eee 75%);background-size:200% 100%;animation:skel 1.2s infinite;border-radius:4px;color:transparent}
+@keyframes skel{to{background-position:-200% 0}}
+.temp-svg{width:100%;height:100%}
+.wicon{width:50px;height:50px}
+.forecast-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.fc-card{background:var(--cream);border-radius:var(--rads);padding:12px;text-align:center;border:1px solid var(--border)}
+.notif-dot{width:6px;height:6px;background:var(--r500);border-radius:50%;display:inline-block;margin-left:3px;animation:pulse 1.5s infinite}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.sidebar{display:none}.g4{grid-template-columns:1fr 1fr}.forecast-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.g2,.g3,.g4,.fr2,.fr3{grid-template-columns:1fr}.forecast-grid{grid-template-columns:1fr 1fr}}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-ic">🌾</div>
+    <div><div class="logo-tx">KisanMitra</div><div class="logo-sub">Weather Farming Assistant</div></div>
+  </div>
+  <div class="hdr-r">
+    <div class="status-badge badge-load" id="statusBadge">⏳ Connecting...</div>
+    <div id="clockEl"></div>
+    <select id="locationSelect" class="fi" style="width:auto;padding:4px 8px;font-size:12px" onchange="onLocationChange()">
+      <option value="">Loading...</option>
+    </select>
+    <div class="usr-av" onclick="showPage('register')">RK</div>
+  </div>
+</div>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div style="padding:12px 18px 6px">
+    <div style="font-size:11px;color:var(--g300);font-weight:300">Welcome back,</div>
+    <div style="font-size:14px;color:#fff;font-weight:600;margin-top:2px" id="sbFarmerName">Farmer</div>
+  </div>
+  <div style="height:1px;background:rgba(255,255,255,.08);margin:8px 0"></div>
+  <div class="nav-sl">Main</div>
+  <div class="nav-it active" onclick="showPage('dashboard')"><span class="nav-ic">📊</span> Dashboard</div>
+  <div class="nav-it" onclick="showPage('weather')"><span class="nav-ic">🌤</span> Live Weather</div>
+  <div class="nav-it" onclick="showPage('crops')"><span class="nav-ic">🌱</span> Crop Advisor</div>
+  <div class="nav-it" onclick="showPage('rainfall')"><span class="nav-ic">🌧</span> Rainfall Data</div>
+  <div class="nav-it" onclick="showPage('alerts')"><span class="nav-ic">🔔</span> Alerts <span class="notif-dot"></span></div>
+  <div class="nav-div"></div>
+  <div class="nav-sl">Reports</div>
+  <div class="nav-it" onclick="showPage('history')"><span class="nav-ic">📅</span> History</div>
+  <div class="nav-it" onclick="showPage('reports')"><span class="nav-ic">📄</span> Reports</div>
+  <div class="nav-div"></div>
+  <div class="nav-sl">Settings</div>
+  <div class="nav-it" onclick="showPage('register')"><span class="nav-ic">👤</span> Registration</div>
+  <div class="nav-it" onclick="showPage('admin')"><span class="nav-ic">⚙️</span> Officer Panel</div>
+  <div class="sb-farmer">
+    <div class="sb-fn" id="sbLocName">📍 Loading...</div>
+    <div class="sb-fl" id="sbLocDetail">Soil: Black Cotton</div>
+    <div style="font-size:10px;color:#666;margin-top:2px" id="sbLastUpdate">Last update: —</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="wb" id="wbBanner">
+    <div class="wb-l">
+      <h2 id="wbGreet">Good Day! ☀️</h2>
+      <p id="wbSubtitle">Loading weather data...</p>
+      <div class="wb-meta" id="wbMeta">
+        <div class="wb-mi"><strong class="skeleton" style="width:40px;display:block">—</strong>Humidity</div>
+        <div class="wb-mi"><strong class="skeleton" style="width:50px;display:block">—</strong>Wind</div>
+        <div class="wb-mi"><strong class="skeleton" style="width:40px;display:block">—</strong>Rain</div>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div class="wb-temp" id="wbTemp">—°</div>
+      <div class="wb-desc" id="wbDesc">Loading...</div>
+      <div style="font-size:11px;opacity:.75;margin-top:5px" id="wbFeels"></div>
+    </div>
+  </div>
+  <div id="dashAlerts" style="margin-bottom:14px"></div>
+  <div class="g4" style="margin-bottom:18px">
+    <div class="metric"><div class="mi">🌡</div><div class="mv" id="dTemp">—<span class="mu">°C</span></div><div class="ml">Temperature</div><div class="mtr" id="dTempTr"></div></div>
+    <div class="metric"><div class="mi">💧</div><div class="mv" id="dHum">—<span class="mu">%</span></div><div class="ml">Humidity</div><div class="mtr" id="dHumTr"></div></div>
+    <div class="metric"><div class="mi">🌧</div><div class="mv" id="dRain">—<span class="mu">mm</span></div><div class="ml">Rainfall (1h)</div><div class="mtr" id="dRainTr"></div></div>
+    <div class="metric"><div class="mi">💨</div><div class="mv" id="dWind">—<span class="mu">km/h</span></div><div class="ml">Wind Speed</div><div class="mtr" id="dWindTr"></div></div>
+  </div>
+  <div class="g2" style="margin-bottom:18px">
+    <div class="card"><div class="ct"><span>🌧</span> Weekly Rainfall (mm)</div><div class="rain-chart" id="dashRainChart"><div style="color:var(--txl);font-size:12px;align-self:center;width:100%;text-align:center">Loading...</div></div></div>
+    <div class="card"><div class="ct"><span>🌡</span> Temperature Trend</div><div style="position:relative;height:130px"><svg class="temp-svg" id="tempSvg" viewBox="0 0 400 130" preserveAspectRatio="none"></svg></div><div style="display:flex;justify-content:space-between;font-size:9px;color:var(--txl);margin-top:4px" id="tempLabels"></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct"><span>🌱</span> Top Crop Recommendation</div><div id="topCropPanel"><div style="color:var(--txl);font-size:13px">Loading...</div></div></div>
+    <div class="card"><div class="ct"><span>📡</span> System Status</div><div id="systemStatus"></div></div>
+  </div>
+</div>
+
+<!-- LIVE WEATHER -->
+<div class="page" id="page-weather">
+  <div class="sec-t">🌤 Live Weather Station</div>
+  <div class="sec-s">Real-time data from OpenWeatherMap API. <span class="live-dot"></span> Auto-refreshing every 30 minutes.</div>
+  <div class="g4" style="margin-bottom:14px">
+    <div class="metric"><div class="mi">🌡</div><div class="mv" id="wTemp">—<span class="mu">°C</span></div><div class="ml">Temperature</div><div class="mtr" id="wTempRng"></div></div>
+    <div class="metric"><div class="mi">💧</div><div class="mv" id="wHum">—<span class="mu">%</span></div><div class="ml">Humidity</div><div class="mtr" id="wDewPt"></div></div>
+    <div class="metric"><div class="mi">🌧</div><div class="mv" id="wRain">—<span class="mu">mm</span></div><div class="ml">Rainfall (1h)</div></div>
+    <div class="metric"><div class="mi">💨</div><div class="mv" id="wWind">—<span class="mu">km/h</span></div><div class="ml">Wind Speed</div><div class="mtr" id="wWindDir"></div></div>
+  </div>
+  <div class="g3" style="margin-bottom:14px">
+    <div class="metric"><div class="mi">☁️</div><div class="mv" id="wCloud">—<span class="mu">%</span></div><div class="ml">Cloud Cover</div></div>
+    <div class="metric"><div class="mi">👁</div><div class="mv" id="wVis">—<span class="mu">km</span></div><div class="ml">Visibility</div></div>
+    <div class="metric"><div class="mi">🌡</div><div class="mv" id="wPress">—<span class="mu">hPa</span></div><div class="ml">Pressure</div></div>
+  </div>
+  <div class="card">
+    <div class="ct"><span>📅</span> 5-Day Forecast</div>
+    <div class="forecast-grid" id="forecastGrid"><div style="color:var(--txl);font-size:12px">Loading forecast...</div></div>
+  </div>
+</div>
+
+<!-- CROP ADVISOR -->
+<div class="page" id="page-crops">
+  <div class="sec-t">🌱 Crop Recommendation Engine</div>
+  <div class="sec-s">Recommendations based on live weather, soil type, and season — powered by real temperature & humidity data.</div>
+  <div class="card" style="margin-bottom:18px">
+    <div class="ct"><span>⚙️</span> Parameters</div>
+    <div class="fr3">
+      <div class="fg" style="margin-bottom:0"><label class="fl">Soil Type</label><select class="fs" id="soilSel" onchange="runCropEngine()"><option value="black">Black Cotton</option><option value="red">Red Laterite</option><option value="alluvial">Alluvial</option><option value="sandy">Sandy Loam</option></select></div>
+      <div class="fg" style="margin-bottom:0"><label class="fl">Season</label><select class="fs" id="seasonSel" onchange="runCropEngine()"><option value="kharif">Kharif (Jun–Oct)</option><option value="rabi">Rabi (Nov–Apr)</option><option value="zaid">Zaid (Mar–Jun)</option></select></div>
+      <div class="fg" style="margin-bottom:0"><label class="fl">Water Availability</label><select class="fs" id="waterSel" onchange="runCropEngine()"><option value="rain">Rainfed</option><option value="canal">Canal</option><option value="borewell">Borewell</option></select></div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--txm)" id="cropCondSummary">Using live weather data...</div>
+  </div>
+  <div class="g3" id="cropGrid"><div style="color:var(--txl);font-size:13px">Loading crops...</div></div>
+  <div class="card" style="margin-top:18px"><div class="ct"><span>📋</span> Seasonal Advice</div><div id="seasonAdvice"></div></div>
+</div>
+
+<!-- RAINFALL -->
+<div class="page" id="page-rainfall">
+  <div class="sec-t">🌧 Rainfall Information</div>
+  <div class="sec-s">Daily, weekly, and monthly rainfall data from your region.</div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchRainTab('daily',this)">Daily</div>
+    <div class="tab" onclick="switchRainTab('weekly',this)">Weekly</div>
+    <div class="tab" onclick="switchRainTab('monthly',this)">Monthly</div>
+  </div>
+  <div class="g3" style="margin-bottom:18px" id="rainSummary"></div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="ct"><span>📊</span> Rainfall Chart — <span id="rainPeriodLabel">Daily</span></div>
+    <div class="rain-chart" style="height:150px" id="mainRainChart"></div>
+  </div>
+  <div class="card"><div class="ct"><span>📋</span> Rainfall Log</div><div style="overflow-x:auto"><table class="dt"><thead><tr><th>Period</th><th>Total (mm)</th><th>Max (mm)</th><th>Readings</th></tr></thead><tbody id="rainTable"></tbody></table></div></div>
+</div>
+
+<!-- ALERTS -->
+<div class="page" id="page-alerts">
+  <div class="sec-t">🔔 Weather Alerts</div>
+  <div class="sec-s">Active alerts, SMS broadcasts, and extreme weather notifications.</div>
+  <div class="g2">
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct"><span>⚠️</span> Active Alerts</div>
+        <div id="activeAlertsList"><div style="color:var(--txl);font-size:13px">Loading alerts...</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct"><span>📋</span> SMS Log</div>
+        <div class="sms-log" id="smsLogEl">Loading...</div>
+      </div>
+      <div class="card">
+        <div class="ct"><span>📡</span> Offline Fallback</div>
+        <div style="font-size:13px;color:var(--txm);line-height:1.6">If SMS fails: <br>📻 FM Radio broadcast (91.2 MHz)<br>📢 Village PA / panchayat system<br>📞 IVR voice call (low connectivity)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="page" id="page-history">
+  <div class="sec-t">📅 Weather History</div>
+  <div class="sec-s">Historical weather records — filterable by date range.</div>
+  <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+    <select class="fs" id="histDays" style="width:auto" onchange="loadHistory()"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
+    <button class="btn btn-g btn-sm" onclick="loadHistory()">🔍 Refresh</button>
+    <button class="btn btn-o btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+  </div>
+  <div class="card"><div style="overflow-x:auto"><table class="dt"><thead><tr><th>Date &amp; Time</th><th>Temp (°C)</th><th>Humidity (%)</th><th>Rain (mm)</th><th>Wind (km/h)</th><th>Condition</th><th>Source</th></tr></thead><tbody id="historyBody"></tbody></table></div></div>
+</div>
+
+<!-- REPORTS -->
+<div class="page" id="page-reports">
+  <div class="sec-t">📄 Generate Reports</div>
+  <div class="sec-s">Daily and weekly weather reports using live data from the database.</div>
+  <div class="g2" style="margin-bottom:14px">
+    <div class="card">
+      <div class="ct"><span>⚙️</span> Settings</div>
+      <div class="fg"><label class="fl">Report Type</label><select class="fs" id="reportType" onchange="generateReport()"><option value="daily">Daily Report</option><option value="weekly">Weekly Summary</option></select></div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn btn-g" onclick="generateReport()">📊 Generate</button>
+        <button class="btn btn-a" onclick="downloadReport()">📥 Download</button>
+      </div>
+    </div>
+    <div class="card"><div class="ct"><span>👁</span> Report Preview</div><div class="rpt-pre" id="reportPreview">Click Generate...</div></div>
+  </div>
+</div>
+
+<!-- REGISTRATION -->
+<div class="page" id="page-register">
+  <div class="sec-t">👤 Farmer Registration</div>
+  <div class="sec-s">OTP-based registration for SMS alerts and crop advice.</div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct"><span>📝</span> Register New Farmer</div>
+      <!-- Step 1 -->
+      <div id="regStep1">
+        <div class="fr2">
+          <div class="fg"><label class="fl">Full Name</label><input class="fi" id="regName" placeholder="e.g. Ramesh Kumar"></div>
+          <div class="fg"><label class="fl">Phone (+91)</label><input class="fi" id="regPhone" type="tel" placeholder="98765 43210"></div>
+        </div>
+        <div class="fr2">
+          <div class="fg"><label class="fl">Location</label><select class="fs" id="regLoc"></select></div>
+          <div class="fg"><label class="fl">Soil Type</label><select class="fs" id="regSoil"><option value="black">Black Cotton</option><option value="red">Red Laterite</option><option value="alluvial">Alluvial</option><option value="sandy">Sandy Loam</option></select></div>
+        </div>
+        <div class="fg"><label class="fl">Farm Size (acres)</label><input class="fi" id="regFarm" type="number" placeholder="5.5"></div>
+        <div class="fg" style="margin-bottom:0">
+          <label class="fl">Alert Preferences</label>
+          <div style="display:flex;gap:14px;margin-top:4px">
+            <label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer"><input type="checkbox" id="regAlertSMS" checked> SMS</label>
+            <label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer"><input type="checkbox" id="regAlertPush" checked> Push Notification</label>
+          </div>
+        </div>
+        <div style="margin-top:14px"><button class="btn btn-g btn-full" id="regBtn" onclick="sendOTP()">📱 Send OTP</button><div id="regMsg" style="margin-top:8px;font-size:12px;color:var(--txm)"></div></div>
+      </div>
+      <!-- Step 2 -->
+      <div id="regStep2" style="display:none">
+        <div style="text-align:center;padding:10px 0">
+          <div style="font-size:34px;margin-bottom:10px">📱</div>
+          <div style="font-size:15px;font-weight:600;margin-bottom:5px">OTP Sent!</div>
+          <div style="font-size:12px;color:var(--txm)">Enter the 6-digit code sent to</div>
+          <div style="font-size:14px;font-weight:700;color:var(--g700);margin-top:3px" id="otpPhoneDisplay"></div>
+        </div>
+        <div class="otp-boxes" id="otpBoxes">
+          <input class="otpb" maxlength="1" oninput="otpFwd(this,0)">
+          <input class="otpb" maxlength="1" oninput="otpFwd(this,1)">
+          <input class="otpb" maxlength="1" oninput="otpFwd(this,2)">
+          <input class="otpb" maxlength="1" oninput="otpFwd(this,3)">
+          <input class="otpb" maxlength="1" oninput="otpFwd(this,4)">
+          <input class="otpb" maxlength="1" oninput="otpFwd(this,5)">
+        </div>
+        <div id="otpHint" style="font-size:11px;color:var(--txm);text-align:center;margin-bottom:12px"></div>
+        <button class="btn btn-g btn-full" id="verifyBtn" onclick="verifyOTP()">✅ Verify & Register</button>
+        <div style="margin-top:8px;text-align:center"><button class="btn btn-o btn-sm" onclick="backStep1()">← Change Number</button> <button class="btn btn-o btn-sm" onclick="resendOTP()">Resend OTP</button></div>
+        <div id="otpMsg" style="margin-top:8px;font-size:12px;color:var(--txm);text-align:center"></div>
+      </div>
+      <!-- Step 3 -->
+      <div id="regStep3" style="display:none">
+        <div style="text-align:center;padding:16px 0">
+          <div style="font-size:52px;margin-bottom:10px">🎉</div>
+          <div style="font-size:18px;font-weight:700;color:var(--g700);margin-bottom:6px">Registration Successful!</div>
+          <div style="font-size:13px;color:var(--txm);margin-bottom:14px">Welcome to KisanMitra, <strong id="regNameShow"></strong>!</div>
+          <div style="background:var(--g50);border-radius:var(--rads);padding:12px;font-size:12px;color:var(--g700);margin-bottom:14px;text-align:left">
+            ✅ You will receive SMS alerts for extreme weather<br>
+            ✅ Daily forecast at 7:00 AM<br>
+            ✅ Crop recommendations for your region
+          </div>
+          <button class="btn btn-g" onclick="showPage('dashboard')">Go to Dashboard →</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct"><span>👥</span> Registered Farmers</div>
+      <div style="margin-bottom:10px"><input class="fi" placeholder="🔍 Search..." style="font-size:12px"></div>
+      <div style="overflow-x:auto"><table class="dt"><thead><tr><th>Name</th><th>Location</th><th>Phone</th><th>Status</th></tr></thead><tbody id="farmersBody"></tbody></table></div>
+      <div style="margin-top:8px;font-size:11px;color:var(--txl);text-align:center" id="farmersTotal"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="sec-t">⚙️ Officer Panel</div>
+  <div class="sec-s">Update weather data and send emergency alerts.</div>
+  <div class="admin-area">
+    <div style="font-size:13px;font-weight:700;color:var(--r700);margin-bottom:12px">🔒 Officer Access</div>
+    <div class="g2">
+      <div>
+        <div class="fg"><label class="fl">Location</label><select class="fs" id="adminLoc"></select></div>
+        <div class="fr2">
+          <div class="fg"><label class="fl">Temperature (°C)</label><input class="fi" id="aTemp" type="number" placeholder="28"></div>
+          <div class="fg"><label class="fl">Humidity (%)</label><input class="fi" id="aHum" type="number" placeholder="72"></div>
+        </div>
+        <div class="fr2">
+          <div class="fg"><label class="fl">Rainfall (mm)</label><input class="fi" id="aRain" type="number" placeholder="5"></div>
+          <div class="fg"><label class="fl">Wind Speed (km/h)</label><input class="fi" id="aWind" type="number" placeholder="15"></div>
+        </div>
+        <div class="fg"><label class="fl">Condition</label><select class="fs" id="aCond"><option>Clear</option><option>Clouds</option><option>Rain</option><option>Thunderstorm</option><option>Drizzle</option><option>Mist</option></select></div>
+        <button class="btn btn-g" onclick="adminSaveWeather()">💾 Save Weather Data</button>
+        <div id="adminWeatherMsg" style="margin-top:8px;font-size:12px;display:none"></div>
+      </div>
+      <div>
+        <div class="fg"><label class="fl">Alert Title</label><input class="fi" id="aTitle" placeholder="e.g. Storm Warning"></div>
+        <div class="fg"><label class="fl">Message</label><textarea class="fta" id="aMsg" placeholder="Alert message for farmers..."></textarea></div>
+        <div class="fg"><label class="fl">Severity</label><select class="fs" id="aSev"><option value="info">ℹ️ Info</option><option value="warning">⚠️ Warning</option><option value="danger">🚨 Emergency</option></select></div>
+        <button class="btn btn-r btn-full" onclick="adminSendAlert()">🚨 Broadcast Alert</button>
+        <div id="adminAlertMsg" style="margin-top:8px;font-size:12px;display:none"></div>
+      </div>
+    </div>
+  </div>
+  <div class="g4" id="adminStats"></div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<script src="/js/api.js"></script>
+<script>
+// ══════════════════════════════
+//  STATE
+// ══════════════════════════════
+let currentLocationId = 1;
+let locations = [];
+let currentWeather = null;
+let currentRainPeriod = 'daily';
+
+// ══════════════════════════════
+//  INIT
+// ══════════════════════════════
+async function init() {
+  updateClock();
+  setInterval(updateClock, 1000);
+  await loadLocations();
+  await loadDashboard();
+  loadFarmers();
+  loadAdminStats();
+}
+
+// ══════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-it').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.nav-it').forEach(n => {
+    if (n.textContent.trim().toLowerCase().startsWith(id.slice(0,4))) n.classList.add('active');
+  });
+  // Lazy load pages
+  if (id === 'weather') loadWeatherPage();
+  if (id === 'crops') runCropEngine();
+  if (id === 'rainfall') loadRainfall('daily');
+  if (id === 'alerts') loadAlerts();
+  if (id === 'history') loadHistory();
+  if (id === 'reports') generateReport();
+  if (id === 'admin') { loadAdminStats(); populateAdminLocSelect(); }
+}
+
+// ══════════════════════════════
+//  CLOCK
+// ══════════════════════════════
+function updateClock() {
+  document.getElementById('clockEl').textContent =
+    new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ══════════════════════════════
+//  LOCATIONS
+// ══════════════════════════════
+async function loadLocations() {
+  const res = await API.getLocations();
+  if (res.success) {
+    locations = res.data;
+    const sel = document.getElementById('locationSelect');
+    sel.innerHTML = locations.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+    currentLocationId = locations[0]?.id || 1;
+
+    // Also populate registration location select
+    const regLoc = document.getElementById('regLoc');
+    if (regLoc) regLoc.innerHTML = locations.map(l => `<option value="${l.id}">${l.name}, ${l.district}</option>`).join('');
+  }
+}
+
+function onLocationChange() {
+  currentLocationId = +document.getElementById('locationSelect').value;
+  loadDashboard();
+}
+
+// ══════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════
+async function loadDashboard() {
+  setBadge('load');
+  try {
+    const [wRes, histRes] = await Promise.all([
+      API.getCurrentWeather(currentLocationId),
+      API.getHistory(currentLocationId, 7),
+    ]);
+
+    if (wRes.success) {
+      currentWeather = wRes.data;
+      renderWeatherBanner(wRes.data, wRes.autoAlerts || []);
+      renderMetrics(wRes.data);
+      setBadge(wRes.data.live ? 'on' : 'off', wRes.data.live ? '🟢 LIVE' : '📦 CACHED');
+      updateSidebar(wRes.data);
+    }
+
+    if (histRes.success && histRes.data.length) {
+      renderTempChart(histRes.data.slice(0, 14).reverse());
+      renderDashRainChart(histRes.data.slice(0, 7).reverse());
+    }
+
+    // Top crop
+    const cropRes = await API.getRecommendations({
+      locationId: currentLocationId,
+      season: detectSeason(),
+      soil: 'black',
+      water: 'rain',
+    });
+    if (cropRes.success && cropRes.data.recommendations.length) {
+      renderTopCrop(cropRes.data.recommendations[0]);
+    }
+
+    // System status
+    renderSystemStatus(wRes.data);
+
+    // Dashboard alerts
+    const alertRes = await API.getAlerts(currentLocationId);
+    if (alertRes.success) renderDashAlerts(alertRes.data.slice(0, 2));
+
+  } catch(e) {
+    setBadge('off', '🔴 ERROR');
+    console.error(e);
+  }
+}
+
+function renderWeatherBanner(w, autoAlerts) {
+  const loc = locations.find(l => l.id === currentLocationId);
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Good Morning!' : h < 17 ? 'Good Afternoon!' : 'Good Evening!';
+  const icons = { Clear:'☀️', Clouds:'⛅', Rain:'🌧', Thunderstorm:'⛈', Drizzle:'🌦', Mist:'🌫', Snow:'❄️' };
+  const icon = icons[w.weather_main] || '🌤';
+  document.getElementById('wbGreet').textContent = `${greet} ${icon}`;
+  document.getElementById('wbSubtitle').textContent = `Live weather for ${loc?.name || 'your location'}, ${loc?.district || ''}`;
+  document.getElementById('wbTemp').textContent = `${Math.round(w.temperature)}°`;
+  document.getElementById('wbDesc').textContent = capitalize(w.weather_desc || w.weather_main || '');
+  document.getElementById('wbFeels').textContent = `Feels like ${Math.round(w.feels_like || w.temperature)}°C`;
+  document.getElementById('wbMeta').innerHTML = `
+    <div class="wb-mi"><strong>${w.humidity}%</strong>Humidity</div>
+    <div class="wb-mi"><strong>${w.wind_speed} km/h</strong>Wind</div>
+    <div class="wb-mi"><strong>${w.rainfall_1h} mm</strong>Rain (1h)</div>
+    <div class="wb-mi"><strong>${w.pressure} hPa</strong>Pressure</div>
+  `;
+}
+
+function renderMetrics(w) {
+  setText('dTemp', `${Math.round(w.temperature)}<span class="mu">°C</span>`);
+  setText('dHum',  `${w.humidity}<span class="mu">%</span>`);
+  setText('dRain', `${w.rainfall_1h}<span class="mu">mm</span>`);
+  setText('dWind', `${Math.round(w.wind_speed)}<span class="mu">km/h</span>`);
+  const tCls = w.temperature > 35 ? 'tr-up' : w.temperature < 15 ? 'tr-dn' : 'tr-ok';
+  const tMsg = w.temperature > 35 ? '▲ High — heat stress risk' : w.temperature < 15 ? '▼ Low — frost risk' : '● Normal range';
+  document.getElementById('dTempTr').innerHTML = `<span class="${tCls}">${tMsg}</span>`;
+  document.getElementById('dHumTr').innerHTML = `<span class="${w.humidity > 85 ? 'tr-up' : 'tr-ok'}">${w.humidity > 85 ? '▲ High — fungal risk' : '● Normal'}</span>`;
+  document.getElementById('dRainTr').innerHTML = `<span class="tr-ok">${w.rainfall_1h > 20 ? '⚠️ Heavy rain' : 'No heavy rain'}</span>`;
+  document.getElementById('dWindTr').innerHTML = `<span class="${w.wind_speed > 50 ? 'tr-up' : 'tr-ok'}">${windDir(w.wind_deg)}</span>`;
+}
+
+function renderDashAlerts(alertsList) {
+  const el = document.getElementById('dashAlerts');
+  if (!alertsList.length) { el.innerHTML = ''; return; }
+  const clsMap = { danger:'al-danger', warning:'al-warning', info:'al-info' };
+  const dotMap = { danger:'dot-d', warning:'dot-w', info:'dot-i' };
+  el.innerHTML = alertsList.map(a => `
+    <div class="alert-bar ${clsMap[a.severity]||'al-info'}">
+      <div class="aldot ${dotMap[a.severity]||'dot-i'}"></div>
+      <span><strong>${a.title}:</strong> ${a.message}</span>
+    </div>
+  `).join('');
+}
+
+function renderTopCrop(crop) {
+  document.getElementById('topCropPanel').innerHTML = `
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+      <div style="font-size:36px">${crop.icon}</div>
+      <div>
+        <div style="font-size:17px;font-weight:700;color:var(--g700)">${crop.name}</div>
+        <div style="font-size:11px;color:var(--txm)">${capitalize(detectSeason())} Season • ${crop.days} days</div>
+        <div style="font-size:12px;color:var(--g500);margin-top:3px;font-weight:600">✅ ${crop.score}% Match Score</div>
+      </div>
+    </div>
+    <div style="background:var(--g50);border-radius:var(--rads);padding:10px;font-size:12px;color:var(--g700)">${crop.tips}</div>
+    <div style="margin-top:10px"><button class="btn btn-g btn-sm" onclick="showPage('crops')">View All Recommendations →</button></div>
+  `;
+}
+
+function renderSystemStatus(w) {
+  const adminRes_cached = cacheGet('admin_stats');
+  document.getElementById('systemStatus').innerHTML = `
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="color:var(--txm)">Data Source</span><span style="font-weight:600">${w.live ? '🟢 OpenWeatherMap API' : w.cached ? '📦 Local Cache' : '🔵 Demo Mode'}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="color:var(--txm)">Last Updated</span><span style="font-weight:600">${w.recorded_at ? new Date(w.recorded_at).toLocaleTimeString('en-IN') : 'Just now'}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="color:var(--txm)">Location</span><span style="font-weight:600">${locations.find(l=>l.id===currentLocationId)?.name || '—'}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--txm)">Coordinates</span><span style="font-weight:600;font-family:'DM Mono',monospace;font-size:11px">${locations.find(l=>l.id===currentLocationId)?.latitude?.toFixed(4)}, ${locations.find(l=>l.id===currentLocationId)?.longitude?.toFixed(4)}</span></div>
+    </div>
+    <div class="sms-log" style="max-height:100px">[System] Weather data refreshed every 30 minutes via cron\n[API] OpenWeatherMap free tier: 1000 calls/day\n[DB] SQLite local + MongoDB Atlas cloud sync\n[SMS] Twilio gateway configured</div>
+  `;
+}
+
+function updateSidebar(w) {
+  const loc = locations.find(l => l.id === currentLocationId);
+  document.getElementById('sbLocName').textContent = `📍 ${loc?.name || '—'}, ${loc?.state || ''}`;
+  document.getElementById('sbLocDetail').textContent = `${Math.round(w.temperature)}°C • ${w.humidity}% humidity`;
+  document.getElementById('sbLastUpdate').textContent = `Updated: ${new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'})}`;
+}
+
+// ══════════════════════════════
+//  WEATHER PAGE
+// ══════════════════════════════
+async function loadWeatherPage() {
+  if (!currentWeather) return;
+  const w = currentWeather;
+  setText('wTemp',  `${Math.round(w.temperature)}<span class="mu">°C</span>`);
+  setText('wHum',   `${w.humidity}<span class="mu">%</span>`);
+  setText('wRain',  `${w.rainfall_1h}<span class="mu">mm</span>`);
+  setText('wWind',  `${Math.round(w.wind_speed)}<span class="mu">km/h</span>`);
+  setText('wCloud', `${w.cloud_cover}<span class="mu">%</span>`);
+  setText('wVis',   `${w.visibility}<span class="mu">km</span>`);
+  setText('wPress', `${w.pressure}<span class="mu">hPa</span>`);
+  document.getElementById('wTempRng').textContent = `Min: ${Math.round(w.temp_min)}°C / Max: ${Math.round(w.temp_max)}°C`;
+  document.getElementById('wDewPt').textContent = `Dew point: ${Math.round(w.temperature - ((100 - w.humidity) / 5))}°C`;
+  document.getElementById('wWindDir').textContent = windDir(w.wind_deg);
+
+  const fRes = await API.getForecast(currentLocationId);
+  if (fRes.success) renderForecast(fRes.data.forecast);
+}
+
+function renderForecast(forecast) {
+  // Group by day — take midday reading per day
+  const byDay = {};
+  forecast.forEach(f => {
+    const day = f.forecast_time.slice(0, 10);
+    if (!byDay[day] || f.forecast_time.includes('12:00')) byDay[day] = f;
+  });
+  const days = Object.values(byDay).slice(0, 5);
+  const icons = { Clear:'☀️', Clouds:'⛅', Rain:'🌧', Thunderstorm:'⛈', Drizzle:'🌦', Mist:'🌫' };
+  document.getElementById('forecastGrid').innerHTML = days.map(f => {
+    const d = new Date(f.forecast_time);
+    const dayName = d.toLocaleDateString('en-IN', { weekday: 'short' });
+    const dateStr = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    return `<div class="fc-card">
+      <div style="font-size:11px;font-weight:600;color:var(--txm)">${dayName}</div>
+      <div style="font-size:10px;color:var(--txl);margin-bottom:6px">${dateStr}</div>
+      <div style="font-size:28px;margin-bottom:5px">${icons[f.weather_main]||'🌤'}</div>
+      <div style="font-size:11px;color:var(--txm);margin-bottom:6px">${capitalize(f.weather_desc||f.weather_main)}</div>
+      <div style="font-size:14px;font-weight:700">${Math.round(f.temperature)}° <span style="color:var(--txm);font-size:11px;font-weight:400">${Math.round(f.temp_min)}°</span></div>
+      <div style="font-size:11px;color:var(--s500);margin-top:3px;font-weight:600">💧 ${f.rainfall}mm</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════
+//  CHARTS
+// ══════════════════════════════
+function renderTempChart(data) {
+  if (!data.length) return;
+  const svg = document.getElementById('tempSvg');
+  const temps = data.map(d => d.temperature);
+  const W=400, H=130, pad=22;
+  const mn = Math.min(...temps)-2, mx = Math.max(...temps)+2;
+  const pts = temps.map((t,i) => {
+    const x = pad + (i/(temps.length-1))*(W-pad*2);
+    const y = H-pad - ((t-mn)/(mx-mn))*(H-pad*2);
+    return [+x.toFixed(1), +y.toFixed(1)];
+  });
+  const pD = pts.map((p,i) => (i===0?'M':'L')+p[0]+','+p[1]).join(' ');
+  const fD = [...pts, [pts[pts.length-1][0],H-pad],[pts[0][0],H-pad]].map((p,i)=>(i===0?'M':'L')+p[0]+','+p[1]).join(' ')+'Z';
+  svg.innerHTML = `
+    <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2d8fd4" stop-opacity=".22"/><stop offset="100%" stop-color="#2d8fd4" stop-opacity=".02"/></linearGradient></defs>
+    <path d="${fD}" fill="url(#tg)"/>
+    <path d="${pD}" stroke="#2d8fd4" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="#2d8fd4" stroke="#fff" stroke-width="1.2"/>
+    <text x="${x}" y="${y-7}" fill="#154d80" font-size="10" text-anchor="middle" font-family="DM Mono,monospace">${Math.round(temps[i])}°</text>`).join('')}
+  `;
+  const labels = data.map(d => new Date(d.recorded_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}));
+  const step = Math.ceil(labels.length / 7);
+  document.getElementById('tempLabels').innerHTML = labels.filter((_,i)=>i%step===0).map(l=>`<span>${l}</span>`).join('');
+}
+
+function renderDashRainChart(data) {
+  buildRainChart('dashRainChart', data.map(d=>+(d.rainfall_1h||0).toFixed(1)), data.map(d=>new Date(d.recorded_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})));
+}
+
+function buildRainChart(id, vals, labels) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '';
+  const mx = Math.max(...vals, 1);
+  vals.forEach((v,i) => {
+    const pct = (v/mx)*100;
+    const cls = v > 30 ? 'high' : v > 10 ? 'med' : 'low';
+    const w = document.createElement('div');
+    w.className = 'rw';
+    w.innerHTML = `<div class="rv">${v}</div><div class="rb ${cls}" style="height:${Math.max(pct,2)}%"></div><div class="rl">${labels[i]}</div>`;
+    el.appendChild(w);
+  });
+}
+
+// ══════════════════════════════
+//  CROPS
+// ══════════════════════════════
+async function runCropEngine() {
+  const soil   = document.getElementById('soilSel')?.value || 'black';
+  const season = document.getElementById('seasonSel')?.value || detectSeason();
+  const water  = document.getElementById('waterSel')?.value || 'rain';
+  const res = await API.getRecommendations({ locationId: currentLocationId, season, soil, water });
+  if (!res.success) return;
+  const { recommendations: recs, conditions, seasonal_advice } = res.data;
+  // Condition summary
+  const cs = document.getElementById('cropCondSummary');
+  if (cs) cs.textContent = `Live data: Temp ${Math.round(conditions.temperature)}°C · Humidity ${conditions.humidity}% · Monthly rainfall ${Math.round(conditions.rainfall_monthly)}mm`;
+  // Crop grid
+  const grid = document.getElementById('cropGrid');
+  if (grid) grid.innerHTML = recs.map(c => {
+    const badgeCls = c.score>=85?'cb-best':c.score>=70?'cb-good':'cb-ok';
+    const badgeTx  = c.score>=85?'Best Match':c.score>=70?'Good Match':'Moderate';
+    return `<div class="crop-card ${c.score>=85?'rec':''}">
+      <span class="cbadge ${badgeCls}">${badgeTx}</span>
+      <div class="cicon">${c.icon}</div>
+      <div class="cname">${c.name}</div>
+      <div class="cseas">💧 Water: ${c.water} · 📅 ${c.days} days</div>
+      <div class="csbar"><div class="csfill" style="width:${c.score}%"></div></div>
+      <div class="cmeta"><span>Match Score</span><span style="font-weight:700;color:var(--g500)">${c.score}%</span></div>
+    </div>`;
+  }).join('');
+  // Seasonal advice
+  const adv = document.getElementById('seasonAdvice');
+  if (adv && seasonal_advice) adv.innerHTML = `
+    <div style="font-size:14px;font-weight:600;color:var(--g700);margin-bottom:10px">${seasonal_advice.emoji} ${seasonal_advice.label}</div>
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+      ${seasonal_advice.points.map(p=>`<li style="font-size:13px;padding:9px 12px;background:var(--cream);border-radius:var(--rads);border-left:3px solid var(--g500)">${p}</li>`).join('')}
+    </ul>`;
+}
+
+// ══════════════════════════════
+//  RAINFALL
+// ══════════════════════════════
+async function loadRainfall(period) {
+  currentRainPeriod = period;
+  const res = await API.getRainfall(currentLocationId, period);
+  document.getElementById('rainPeriodLabel').textContent = capitalize(period);
+  if (!res.success || !res.data.length) return;
+  const data = res.data.reverse();
+  buildRainChart('mainRainChart', data.map(d=>+(d.total_mm||0).toFixed(1)), data.map(d=>d.period));
+  // Summary
+  const total = data.reduce((s,d)=>s+(d.total_mm||0),0);
+  const mx = Math.max(...data.map(d=>d.total_mm||0));
+  document.getElementById('rainSummary').innerHTML = `
+    <div class="metric"><div class="mi">📅</div><div class="mv">${total.toFixed(1)}<span class="mu">mm</span></div><div class="ml">Total</div></div>
+    <div class="metric"><div class="mi">📊</div><div class="mv">${mx.toFixed(1)}<span class="mu">mm</span></div><div class="ml">Peak Day</div></div>
+    <div class="metric"><div class="mi">📆</div><div class="mv">${data.length}</div><div class="ml">${capitalize(period)} Periods</div></div>
+  `;
+  // Table
+  document.getElementById('rainTable').innerHTML = data.slice().reverse().map(d=>`
+    <tr><td><strong>${d.period}</strong></td><td>${d.total_mm}</td><td>${d.max_mm||d.total_mm}</td><td>${d.readings}</td></tr>
+  `).join('');
+}
+
+function switchRainTab(period, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  loadRainfall(period);
+}
+
+// ══════════════════════════════
+//  ALERTS
+// ══════════════════════════════
+async function loadAlerts() {
+  const [alertRes, smsRes] = await Promise.all([
+    API.getAlerts(currentLocationId),
+    API.getSMSLog(),
+  ]);
+  if (alertRes.success) {
+    const clsMap = {danger:'al-danger',warning:'al-warning',info:'al-info'};
+    const dotMap = {danger:'dot-d',warning:'dot-w',info:'dot-i'};
+    document.getElementById('activeAlertsList').innerHTML = alertRes.data.slice(0,5).map(a=>`
+      <div class="alert-bar ${clsMap[a.severity]||'al-info'}" style="margin-bottom:8px">
+        <div class="aldot ${dotMap[a.severity]||'dot-i'}"></div>
+        <div style="flex:1"><div style="font-weight:700;font-size:13px">${a.title}</div>
+        <div style="font-size:11px;margin-top:2px">${a.message.slice(0,120)}${a.message.length>120?'...':''}</div>
+        <div style="font-size:10px;color:var(--txl);margin-top:3px">${new Date(a.created_at).toLocaleString('en-IN')} · ${a.recipients} recipients · ${a.created_by}</div></div>
+      </div>
+    `).join('') || '<div style="color:var(--txl);font-size:13px">No alerts yet.</div>';
+  }
+  if (smsRes.success) {
+    document.getElementById('smsLogEl').textContent = smsRes.data.slice(0,20).map(s=>
+      `[${new Date(s.sent_at).toLocaleTimeString('en-IN')}] ${s.status==='sent'?'✓':'✗'} → ${s.phone}: ${s.message.slice(0,60)}`
+    ).join('\n') || 'No SMS sent yet.';
+  }
+}
+
+// ══════════════════════════════
+//  HISTORY
+// ══════════════════════════════
+async function loadHistory() {
+  const days = +document.getElementById('histDays').value;
+  const res = await API.getHistory(currentLocationId, days);
+  if (!res.success) return;
+  const iconMap = {Clear:'☀️',Clouds:'⛅',Rain:'🌧',Thunderstorm:'⛈',Drizzle:'🌦',Mist:'🌫'};
+  document.getElementById('historyBody').innerHTML = res.data.map(r=>`
+    <tr>
+      <td>${new Date(r.recorded_at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td>
+      <td><span style="font-family:'DM Mono',monospace">${Math.round(r.temperature)}</span>°</td>
+      <td>${r.humidity}%</td>
+      <td>${r.rainfall_1h}</td>
+      <td>${r.wind_speed}</td>
+      <td>${iconMap[r.weather_main]||''} ${capitalize(r.weather_desc||r.weather_main||'')}</td>
+      <td><span class="pill ${r.source==='openweathermap'?'p-g':r.source==='manual'?'p-a':'p-b'}">${r.source}</span></td>
+    </tr>
+  `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--txl)">No data for this period</td></tr>';
+}
+
+function exportCSV() {
+  const rows = [['Date','Temp','Humidity','Rain','Wind','Condition']];
+  document.querySelectorAll('#historyBody tr').forEach(tr => {
+    rows.push([...tr.querySelectorAll('td')].map(td=>td.textContent.trim()));
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv,' + encodeURIComponent(csv);
+  a.download = 'KisanMitra_Weather.csv';
+  a.click();
+}
+
+// ══════════════════════════════
+//  REPORTS
+// ══════════════════════════════
+async function generateReport() {
+  const type = document.getElementById('reportType')?.value || 'daily';
+  const fn = type === 'daily' ? API.getDailyReport : API.getWeeklyReport;
+  const res = await fn(currentLocationId);
+  if (res.success) document.getElementById('reportPreview').textContent = res.report;
+  else document.getElementById('reportPreview').textContent = 'Could not generate report. Ensure weather data exists for this location.';
+}
+
+function downloadReport() {
+  const txt = document.getElementById('reportPreview').textContent;
+  const a = document.createElement('a');
+  a.href = 'data:text/plain,' + encodeURIComponent(txt);
+  a.download = 'KisanMitra_Report.txt';
+  a.click();
+}
+
+// ══════════════════════════════
+//  REGISTRATION
+// ══════════════════════════════
+async function sendOTP() {
+  const name  = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const locId = document.getElementById('regLoc').value;
+  const soil  = document.getElementById('regSoil').value;
+  const farm  = document.getElementById('regFarm').value;
+  if (!name || !phone) { showMsg('regMsg','Name and phone are required.','red'); return; }
+  if (phone.replace(/\D/g,'').length < 10) { showMsg('regMsg','Enter a valid 10-digit phone number.','red'); return; }
+
+  const btn = document.getElementById('regBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending OTP...';
+
+  const res = await API.register({
+    name, phone: '+91' + phone.replace(/\D/g,'').slice(-10),
+    location_id: +locId, soil_type: soil, farm_size: +farm,
+    alert_sms: document.getElementById('regAlertSMS').checked,
+    alert_push: document.getElementById('regAlertPush').checked,
+  });
+
+  btn.disabled = false; btn.textContent = '📱 Send OTP';
+  if (res.success) {
+    document.getElementById('regStep1').style.display = 'none';
+    document.getElementById('regStep2').style.display = 'block';
+    document.getElementById('otpPhoneDisplay').textContent = '+91' + phone.replace(/\D/g,'').slice(-10);
+    if (res.otp_hint) document.getElementById('otpHint').textContent = `Dev mode OTP: ${res.otp_hint}`;
+  } else {
+    showMsg('regMsg', res.error || 'Registration failed. Please try again.', 'red');
+  }
+}
+
+function otpFwd(el, idx) {
+  if (el.value.length === 1 && idx < 5)
+    document.querySelectorAll('.otpb')[idx + 1].focus();
+}
+
+async function verifyOTP() {
+  const phone = document.getElementById('otpPhoneDisplay').textContent;
+  const otp = [...document.querySelectorAll('.otpb')].map(b=>b.value).join('');
+  if (otp.length < 6) { showMsg('otpMsg', 'Enter all 6 digits.', 'red'); return; }
+
+  const btn = document.getElementById('verifyBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Verifying...';
+  const res = await API.verifyOTP({ phone, otp });
+  btn.disabled = false; btn.textContent = '✅ Verify & Register';
+
+  if (res.success) {
+    if (res.token) localStorage.setItem('km_token', res.token);
+    document.getElementById('regStep2').style.display = 'none';
+    document.getElementById('regStep3').style.display = 'block';
+    document.getElementById('regNameShow').textContent = document.getElementById('regName').value;
+    document.getElementById('sbFarmerName').textContent = document.getElementById('regName').value;
+    loadFarmers();
+  } else {
+    showMsg('otpMsg', res.error || 'Invalid OTP. Try again.', 'red');
+  }
+}
+
+async function resendOTP() {
+  const phone = document.getElementById('otpPhoneDisplay').textContent;
+  const res = await API.resendOTP(phone);
+  if (res.success) {
+    showMsg('otpMsg', 'OTP resent!', 'green');
+    if (res.otp_hint) document.getElementById('otpHint').textContent = `Dev OTP: ${res.otp_hint}`;
+  }
+}
+
+function backStep1() {
+  document.getElementById('regStep2').style.display = 'none';
+  document.getElementById('regStep1').style.display = 'block';
+}
+
+async function loadFarmers() {
+  const res = await API.getFarmers(currentLocationId);
+  if (!res.success) return;
+  document.getElementById('farmersBody').innerHTML = res.data.map(f=>`
+    <tr><td>${f.name}</td><td>${f.location_name||'—'}</td><td style="font-family:'DM Mono',monospace;font-size:11px">${f.phone}</td>
+    <td><span class="pill ${f.phone_verified?'p-g':'p-a'}">${f.phone_verified?'Active':'Pending'}</span></td></tr>
+  `).join('') || '<tr><td colspan="4" style="color:var(--txl)">No farmers yet</td></tr>';
+  document.getElementById('farmersTotal').textContent = `Showing ${res.data.length} of ${res.total} farmers`;
+}
+
+// ══════════════════════════════
+//  ADMIN
+// ══════════════════════════════
+function populateAdminLocSelect() {
+  const sel = document.getElementById('adminLoc');
+  if (sel) sel.innerHTML = locations.map(l=>`<option value="${l.id}">${l.name}</option>`).join('');
+}
+
+async function adminSaveWeather() {
+  const data = {
+    location_id: +document.getElementById('adminLoc').value,
+    temperature: +document.getElementById('aTemp').value,
+    humidity:    +document.getElementById('aHum').value,
+    rainfall_1h: +document.getElementById('aRain').value,
+    wind_speed:  +document.getElementById('aWind').value,
+    weather_main: document.getElementById('aCond').value,
+    weather_desc: document.getElementById('aCond').value.toLowerCase(),
+  };
+  const res = await API.postWeather(data);
+  const msg = document.getElementById('adminWeatherMsg');
+  msg.style.display = 'block';
+  msg.style.color = res.success ? 'var(--g500)' : 'var(--r500)';
+  msg.textContent = res.success ? '✅ Weather data saved and broadcast!' : '❌ ' + (res.error || 'Error');
+  setTimeout(() => msg.style.display = 'none', 3000);
+  if (res.success) loadDashboard();
+}
+
+async function adminSendAlert() {
+  const data = {
+    location_id: +document.getElementById('adminLoc').value,
+    type: 'custom',
+    severity: document.getElementById('aSev').value,
+    title: document.getElementById('aTitle').value,
+    message: document.getElementById('aMsg').value,
+  };
+  if (!data.title || !data.message) { alert('Title and message required.'); return; }
+  const res = await API.postAlert(data);
+  const msg = document.getElementById('adminAlertMsg');
+  msg.style.display = 'block';
+  msg.style.color = res.success ? 'var(--g500)' : 'var(--r500)';
+  msg.textContent = res.success ? `✅ Alert sent to ${res.recipients} farmers via SMS!` : '❌ ' + (res.error || 'Error');
+  setTimeout(() => msg.style.display = 'none', 4000);
+  document.getElementById('aTitle').value = '';
+  document.getElementById('aMsg').value = '';
+}
+
+async function loadAdminStats() {
+  const res = await API.getAdminStats();
+  if (!res.success) return;
+  const s = res.stats;
+  document.getElementById('adminStats').innerHTML = `
+    <div class="metric"><div class="mi">👥</div><div class="mv">${s.farmers}</div><div class="ml">Registered Farmers</div></div>
+    <div class="metric"><div class="mi">📱</div><div class="mv">${s.smsSent}</div><div class="ml">SMS Sent</div></div>
+    <div class="metric"><div class="mi">📍</div><div class="mv">${s.locations}</div><div class="ml">Locations</div></div>
+    <div class="metric"><div class="mi">⚡</div><div class="mv">${s.alertsSent}</div><div class="ml">Alerts (30d)</div></div>
+  `;
+}
+
+// ══════════════════════════════
+//  UTILITIES
+// ══════════════════════════════
+function setText(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
+function showMsg(id, msg, color) { const el = document.getElementById(id); if (el) { el.textContent = msg; el.style.color = color === 'red' ? 'var(--r500)' : 'var(--g500)'; } }
+function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+function windDir(deg) { const dirs=['N','NE','E','SE','S','SW','W','NW']; return dirs[Math.round(deg/45)%8] || '—'; }
+function detectSeason() {
+  const m = new Date().getMonth() + 1; // 1-12
+  if (m >= 6 && m <= 10) return 'kharif';
+  if (m >= 11 || m <= 4) return 'rabi';
+  return 'zaid';
+}
+function setBadge(state, label) {
+  const b = document.getElementById('statusBadge');
+  if (!b) return;
+  b.className = 'status-badge ' + (state === 'on' ? 'badge-on' : state === 'off' ? 'badge-off' : 'badge-load');
+  b.textContent = label || (state === 'on' ? '🟢 LIVE' : state === 'off' ? '📦 CACHED' : '⏳ Loading...');
+}
+
+// Auto-detect season for selector on load
+window.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('seasonSel');
+  if (sel) sel.value = detectSeason();
+});
+
+// START
+init();
+</script>
+<div id="recaptcha-container"></div>
+</body>
+</html>
